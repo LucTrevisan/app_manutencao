@@ -15,7 +15,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || undefined, headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'], locale: process.env.E2E_LOCALE || undefined, timezoneId: process.env.E2E_TZ || undefined });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -267,6 +267,12 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   const failed = results.filter((r) => r.startsWith('FAIL')).length;
   const expected = 19;
   if (failed || errors.length || results.length < expected) {
+    if (process.env.GITHUB_ACTIONS) {
+      // Anotações aparecem no resumo da execução no GitHub
+      const esc = (t) => String(t).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+      for (const r of results.filter((x) => x.startsWith('FAIL'))) console.log('::error title=E2E::' + esc(r));
+      for (const e of [...new Set(errors)].slice(0, 20)) console.log('::error title=E2E console::' + esc(e));
+    }
     console.error(`\nE2E FALHOU: ${failed} falha(s), ${errors.length} erro(s) de console, ${results.length}/${expected} verificações executadas.`);
     process.exit(1);
   }
