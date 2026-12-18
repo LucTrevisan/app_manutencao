@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-50: #eef3f9;
+  --color-brand-100: #d6e2f0;
+  --color-brand-200: #adc4e0;
+  --color-brand-300: #7ea1c9;
+  --color-brand-400: #4f7bb0;
+  --color-brand-500: #2f5d93;
+  --color-brand-600: #244b79;
+  --color-brand-700: #1e3a5f;
+  --color-brand-800: #172d4a;
+  --color-brand-900: #0f1f34;
+  --color-graphite-700: #2b3440;
+  --color-graphite-800: #1f262f;
+  --color-graphite-900: #151a21;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-slate-100 text-slate-800 antialiased dark:bg-graphite-900 dark:text-slate-200; }
+
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-graphite-800; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25 disabled:bg-slate-100 dark:border-slate-600 dark:bg-graphite-900 dark:text-slate-100 dark:disabled:bg-graphite-700; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
+  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
+  .td { @apply px-3 py-2.5 align-middle text-sm; }
+}
+
+/* foco visível para acessibilidade por teclado */
+:focus-visible { outline: 2px solid #2f5d93; outline-offset: 2px; }
+@media print { .no-print { display: none !important; } }
+
+/* WebXR DOM overlay: durante a RA o elemento ocupa a tela sobre a câmera; conteúdo ancorado embaixo */
+#ar-overlay:xr-overlay { display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; background: transparent; overflow-y: auto; }
+#ar-overlay.ar-active > * { max-width: 520px; margin-left: auto; margin-right: auto; width: 100%; }
