@@ -139,9 +139,18 @@ docs/     Firmware de exemplo ESP32
 - Eventos em tempo real em `/api/events` (SSE).
 - Alertas de preventiva recalculados a cada 15 minutos.
 
-## Testes realizados
+## Testes
 
-O fluxo completo foi verificado com testes automatizados de navegador sobre a build de produção:
+O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda, a cada push e pull request, a verificação de tipos, o build, um smoke test da API e os testes ponta a ponta. Capturas de tela e PDFs gerados ficam disponíveis como artefato da execução.
+
+Para rodar os testes ponta a ponta localmente, com o servidor no ar sobre uma base recém-criada (`npm run seed`):
+
+```bash
+npx playwright install chromium   # apenas na primeira vez
+npm run test:e2e                  # ou E2E_CHANNEL=msedge / chrome para usar o navegador instalado
+```
+
+Os testes cobrem os fluxos principais sobre a build de produção:
 
 - cadastro de equipamento;
 - foto pela câmera com marcação de região;

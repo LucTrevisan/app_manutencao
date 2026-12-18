@@ -4,3 +4,4 @@ server/data
 server/uploads
 .env
 *.log
+e2e/artifacts

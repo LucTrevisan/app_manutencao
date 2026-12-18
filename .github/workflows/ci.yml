@@ -73,3 +73,60 @@ jobs:
       - name: Log do servidor
         if: always()
         run: cat server-ci.log || true
+
+  e2e:
+    name: Testes E2E (Playwright)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Build do cliente
+        run: npm run build -w client
+
+      - name: Subir servidor com base demonstrativa limpa
+        env:
+          PORT: 3001
+          JWT_SECRET: ci-somente-teste
+          DEVICE_KEY: ci-chave-dispositivo
+          MQTT_EMBEDDED: 'false'
+        run: |
+          cd server
+          npx tsx src/db/seed.ts --reset
+          nohup npx tsx src/index.ts > ../server-e2e.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3001/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          echo "Servidor não respondeu"; cat ../server-e2e.log; exit 1
+
+      - name: Executar testes E2E
+        env:
+          E2E_BASE_URL: http://localhost:3001
+          E2E_SHOTS: e2e/artifacts
+        run: npm run test:e2e
+
+      - name: Log do servidor
+        if: always()
+        run: cat server-e2e.log || true
+
+      - name: Publicar capturas de tela e PDFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: e2e/artifacts
+          if-no-files-found: ignore
+          retention-days: 14
