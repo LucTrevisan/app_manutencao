@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ban, CheckCircle2, CheckSquare, FileText, Link2, Package, Pause, Pencil, Play, Plus, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
 import { api } from '../lib/api';
@@ -140,10 +140,11 @@ function CompleteModal({ open, onClose, wo, defaultName, onDone }: { open: boole
   const [err, setErr] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  useEffect(() => {
+  // useLayoutEffect: inicializa o formulário antes da primeira pintura (evita perder o que for digitado logo ao abrir)
+  useLayoutEffect(() => {
     if (!open) return;
     setErr({}); setSig(null);
-    setF({ diagnosis: wo.diagnosis ?? '', procedures: wo.procedures ?? '', labor_hours: wo.labor_hours ?? '', downtime_hours: wo.downtime_hours ?? '', labor_cost: wo.labor_cost || '', notes: '', is_failure: wo.is_failure, signed_by_name: defaultName, confirm: false, checklist: wo.checklist });
+    setF({ diagnosis: wo.diagnosis ?? '', procedures: wo.procedures ?? '', labor_hours: wo.labor_hours ?? '', downtime_hours: wo.downtime_hours ?? '', labor_cost: wo.labor_cost || '', notes: '', is_failure: wo.is_failure, signed_by_name: defaultName, confirm: false, checklist: wo.checklist ?? [] });
     setParts(wo.parts ?? []);
   }, [open]); // eslint-disable-line
   const partsCost = parts.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.unit_cost) || 0), 0);
@@ -153,7 +154,7 @@ function CompleteModal({ open, onClose, wo, defaultName, onDone }: { open: boole
     if (f.procedures.trim().length < 3) e.procedures = 'Descreva os procedimentos';
     if (f.labor_hours === '' || Number(f.labor_hours) < 0) e.labor_hours = 'Informe o tempo de execução';
     if (parts.some((p) => !p.name.trim() || !(Number(p.qty) > 0) || Number(p.unit_cost) < 0)) e.parts = 'Revise as peças (nome, quantidade > 0, custo ≥ 0)';
-    if (f.checklist.some((c: any) => !c.done)) e.checklist = 'Conclua todos os itens do checklist';
+    if ((f.checklist ?? []).some((c: any) => !c.done)) e.checklist = 'Conclua todos os itens do checklist';
     if (mode === 'assinatura' && !sig) e.signature = 'Assine no quadro ou utilize confirmação';
     if (!f.confirm) e.confirm = 'Confirme a conclusão';
     setErr(e); if (Object.keys(e).length) { toast('error', `Corrija ${Object.keys(e).length} campo(s) destacado(s) antes de concluir.`); return; }

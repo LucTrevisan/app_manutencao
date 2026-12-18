@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Check, Pencil, Plus, Users as UsersIcon, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
@@ -42,7 +42,7 @@ function UserForm({ user, onClose, onSaved }: { user: any; onClose: () => void; 
   const [err, setErr] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  useEffect(() => { if (user) { setErr({}); setF({ name: user.name ?? '', email: user.email ?? '', role: user.role ?? 'tecnico', active: user.active ?? true, password: '' }); } }, [user]);
+  useLayoutEffect(() => { if (user) { setErr({}); setF({ name: user.name ?? '', email: user.email ?? '', role: user.role ?? 'tecnico', active: user.active ?? true, password: '' }); } }, [user]);
   const submit = async () => {
     setBusy(true);
     try { user.id ? await api.put(`/users/${user.id}`, f) : await api.post('/users', f); toast('success', 'Usuário salvo.'); onSaved(); onClose(); }
