@@ -1,0 +1,38 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec)
+# Implanta a aplicação completa (API + interface compilada) como um único serviço web.
+#
+# Plano gratuito: o disco é temporário. O banco embarcado (PGlite) e as fotos
+# enviadas voltam à base demonstrativa a cada nova implantação ou reinício.
+# Para persistir os dados, crie um PostgreSQL e preencha DATABASE_URL.
+services:
+  - type: web
+    name: app-manutencao
+    runtime: node
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEVICE_KEY
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      # O Render só expõe a porta HTTP: o broker MQTT embarcado fica desligado.
+      # Dispositivos enviam por HTTP (POST /api/iot/ingest/{TAG}) ou por um broker externo (MQTT_URL).
+      - key: MQTT_EMBEDDED
+        value: "false"
+      - key: MQTT_URL
+        sync: false
+      - key: MQTT_USERNAME
+        sync: false
+      - key: MQTT_PASSWORD
+        sync: false
+      # PostgreSQL próprio (opcional). Vazio = banco embarcado temporário.
+      - key: DATABASE_URL
+        sync: false

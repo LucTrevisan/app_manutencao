@@ -49,6 +49,23 @@ Todos usam a senha **`Demo@2026`**:
 
 A matriz de permissões por perfil pode ser consultada em *Usuários e perfis*.
 
+## Publicação na internet (Render)
+
+O GitHub Pages não serve para este sistema: ele só hospeda arquivos estáticos e a aplicação precisa do servidor Node (API, login, banco, uploads). O repositório inclui um blueprint do Render ([render.yaml](render.yaml)):
+
+1. Crie uma conta em https://render.com e conecte sua conta do GitHub.
+2. Clique em **New → Blueprint** e escolha este repositório. O Render lê o `render.yaml`.
+3. Os campos `MQTT_URL`, `MQTT_USERNAME`, `MQTT_PASSWORD` e `DATABASE_URL` são opcionais e podem ficar em branco.
+4. Clique em **Apply**. O build leva alguns minutos, e o endereço `https://app-manutencao-xxxx.onrender.com` aparece no painel.
+
+Observações sobre o plano gratuito:
+- O serviço hiberna após cerca de 15 minutos sem acesso, e o primeiro acesso seguinte demora perto de 1 minuto.
+- O disco é temporário: sem `DATABASE_URL`, os dados voltam à base demonstrativa a cada implantação ou reinício. Para guardar os dados, crie um PostgreSQL (no Render: **New → Postgres**) e cole a *Internal Database URL* em `DATABASE_URL`. As fotos e os documentos enviados também ficam no disco do serviço; para mantê-los, é preciso um disco persistente (plano pago).
+- O Render só expõe a porta HTTP, por isso o broker MQTT embarcado fica desligado. Os dispositivos enviam por `POST /api/iot/ingest/{TAG}`, usando a `DEVICE_KEY` gerada pelo Render (aba *Environment*), ou por um broker MQTT externo configurado em `MQTT_URL`.
+- Com HTTPS, a câmera e a realidade aumentada funcionam no celular.
+
+Depois de publicar, desative o GitHub Pages em **Settings → Pages**: ele só mostra este README.
+
 ## Configuração (`server/.env`)
 
 Copie `server/.env.example` para `server/.env` e ajuste:
