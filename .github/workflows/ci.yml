@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Typecheck, build e smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck do servidor
+        run: npm run typecheck -w server
+
+      - name: Typecheck e build do cliente
+        run: |
+          npx tsc --noEmit -p client
+          npm run build -w client
+
+      - name: Smoke test da API (banco embarcado + dados demonstrativos)
+        env:
+          PORT: 3001
+          JWT_SECRET: ci-somente-teste
+          DEVICE_KEY: ci-chave-dispositivo
+          MQTT_EMBEDDED: 'true'
+        run: |
+          cd server
+          npx tsx src/index.ts > ../server-ci.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3001/api/health > /dev/null && break
+            sleep 2
+          done
+          curl -sf http://localhost:3001/api/health
+
+          TOKEN=$(curl -sf -X POST http://localhost:3001/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin@cmms.demo","password":"Demo@2026"}' | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+          test -n "$TOKEN"
+
+          curl -sf http://localhost:3001/api/dashboard -H "Authorization: Bearer $TOKEN" > /dev/null
+          curl -sf http://localhost:3001/api/equipment -H "Authorization: Bearer $TOKEN" > /dev/null
+          curl -sf http://localhost:3001/api/work-orders -H "Authorization: Bearer $TOKEN" > /dev/null
+
+          # Ingestão HTTP de dispositivo (ESP32)
+          curl -sf -X POST http://localhost:3001/api/iot/ingest/MOT-101 \
+            -H 'Content-Type: application/json' -H 'X-Device-Key: ci-chave-dispositivo' \
+            -d '{"temperatura":61.2,"vibracao":2.1}'
+
+          # A interface compilada é servida pela API
+          curl -sf http://localhost:3001/ | grep -q '<div id="root">'
+          echo "Smoke test OK"
+
+      - name: Log do servidor
+        if: always()
+        run: cat server-ci.log || true
